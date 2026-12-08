@@ -174,9 +174,11 @@ def widget_wrapper():
             pretrained_model = custom_model if model_type == 'custom' else model_type
             device, gpu = cp.core.assign_device(gpu=True)
             model_kwargs = dict(gpu=gpu, device=device, pretrained_model=pretrained_model)
-            # bf16 is ~8x slower than fp32 on CPUs without native bf16 support
+            # bf16 only on CUDA: it is ~8x slower than fp32 on CPUs without native bf16
+            # support, and Apple GPUs (MPS) reject it with older PyTorch or macOS
+            # ("BFloat16 is not supported on MPS")
             if 'use_bfloat16' in inspect.signature(models.CellposeModel).parameters:
-                model_kwargs['use_bfloat16'] = device.type != 'cpu'
+                model_kwargs['use_bfloat16'] = device.type == 'cuda'
             CP = models.CellposeModel(**model_kwargs)
         elif model_type == 'custom':
             CP = models.CellposeModel(pretrained_model=custom_model, gpu=True)
@@ -209,7 +211,10 @@ def widget_wrapper():
             eval_kwargs.update(channel_axis=channel_axis, z_axis=None)
 
         # a stack comes back with Z first, whichever axis it was
-        masks, flows_orig, _ = CP.eval(image, **eval_kwargs)
+        from ._progress import TileProgress, run_with_progress
+        masks, flows_orig, _ = yield from run_with_progress(
+            lambda: CP.eval(image, **eval_kwargs),
+            TileProgress(cp, n_passes=3 if eval_kwargs.get('do_3D') else 1))
         device = CP.device
         del CP
         return cp, device, masks, flows_orig
@@ -620,6 +625,9 @@ def widget_wrapper():
     # below the run button: what is running, so a long run does not look stuck
     widget._busy_row, widget._busy_label = _busy_row()
     widget.native.layout().addWidget(widget._busy_row)
+    from ._progress import make_progress_bar
+    widget._busy_bar = make_progress_bar()
+    widget.native.layout().addWidget(widget._busy_bar)
     _busy_with = {}  # worker: what it is doing
 
     def _show_busy():
@@ -632,11 +640,16 @@ def widget_wrapper():
         A worker that yields replaces its message with what it yields.
         """
         def update(message):
+            if isinstance(message, tuple):  # (text, tiles done, tiles total)
+                message, n_done, n_total = message
+                from ._progress import show_progress
+                show_progress(widget._busy_bar, n_done, n_total)
             _busy_with[worker] = message
             _show_busy()
 
         def done():
             del _busy_with[worker]
+            widget._busy_bar.hide()
             if button is not None:
                 button.enabled = True
             _show_busy()

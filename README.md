@@ -16,6 +16,31 @@ This is a fork of [MouseLand/cellpose-napari](https://github.com/MouseLand/cellp
 - z/channel axis selection for 3D and 4D images
 - compatibility with new napari versions
 
+## What this fork adds
+
+This fork ([janfpl/napari-cellposesam](https://github.com/janfpl/napari-cellposesam)) builds on [DBI-INFRA/napari-cellposesam](https://github.com/DBI-INFRA/napari-cellposesam) at commit `12743aa`. It adds:
+
+- **Apple silicon fix:** bfloat16 is used only on CUDA GPUs. On Apple GPUs (MPS) it stopped segmentation with an error.
+- **Progress bar:** segmentation shows tiles done, time per tile and time remaining.
+- **Scrollable widget:** the dock widget scrolls instead of squashing its rows on small screens.
+- **Cell groups section:** a collapsible section at the bottom of the widget for sorting segmented cells into groups.
+  - Measure every cell's size, shape and colour.
+  - Define groups by drawing polygons on the image, gating in [napari-clusters-plotter](https://github.com/BiAPoL/napari-clusters-plotter), or marking single cells with points.
+  - Train a random-forest classifier, see which features separate the groups, and review the least certain cells.
+  - Keep adding training data image by image, and classify whole folders.
+  - Save and reopen whole napari sessions.
+- **Scripts** in [`scripts/`](scripts) for whole datasets on the command line:
+  - `cellpose_pipeline.py`: training, evaluation, tiled 2D and 3D segmentation, zarr conversion and quantification;
+  - `classify_cells.py`: the same classifier as the Cell groups section.
+
+Install this fork:
+
+```
+pip install "napari[all]" "git+https://github.com/janfpl/napari-cellposesam.git"
+```
+
+[CELLPOSE_SAM_SOP.md](CELLPOSE_SAM_SOP.md) is a step-by-step protocol, from annotation and training to segmentation, classification and quantification. [CELLPOSE_SAM_TOOLS.md](CELLPOSE_SAM_TOOLS.md) lists every change and gives installation steps for macOS and Windows 11.
+
 The cellpose code was written by Carsen Stringer and Marius Pachitariu. To learn about Cellpose, read the [**paper**](https://t.co/kBMXmPp3Yn?amp=1) or watch this [**talk**](https://t.co/JChCsTD0SK?amp=1).
 
 For problems with this plugin, open an [issue](https://github.com/DBI-INFRA/napari-cellposesam/issues). For problems with cellpose itself, open an [issue](https://github.com/MouseLand/cellpose/issues) on the cellpose repo.

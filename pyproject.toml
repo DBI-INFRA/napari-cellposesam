@@ -28,6 +28,16 @@ dependencies = [
     "magicgui",
     "cellpose==4.*",
     "imagecodecs",
+    # Cell groups section (measure, classify, cluster, sessions)
+    "numpy",
+    "pandas",
+    "scikit-image",
+    "scikit-learn",
+    "scipy",
+    "matplotlib",
+    "tifffile",
+    "joblib",
+    "superqt",
 ]
 dynamic = ["version"]
 
@@ -55,6 +65,9 @@ testing = [
     # numba against an already-resolved numpy
     "numba",
 ]
+
+[project.scripts]
+classify-cells = "napari_cellposesam.classify_cells:main"
 
 [project.entry-points."napari.manifest"]
 napari-cellposesam = "napari_cellposesam:napari.yaml"

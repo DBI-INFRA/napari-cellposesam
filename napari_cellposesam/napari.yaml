@@ -4,13 +4,20 @@ contributions:
   commands:
     - id: napari-cellposesam.widget_wrapper
       title: Create cellpose
-      python_name: napari_cellposesam._dock_widget:widget_wrapper
+      python_name: napari_cellposesam._scroll_dock:cellpose_dock
     - id: napari-cellposesam.data.rgb_3D
       title: Generate RGB 3D sample
       python_name: napari_cellposesam._sample_data:make_rgb_3d_sample
     - id: napari-cellposesam.data.rgb_2D
       title: Generate RGB 2D sample
       python_name: napari_cellposesam._sample_data:make_rgb_2d_sample
+    - id: napari-cellposesam.read_session
+      title: Open a Cell groups session
+      python_name: napari_cellposesam._session:get_reader
+  readers:
+    - command: napari-cellposesam.read_session
+      filename_patterns: ["*.json"]
+      accepts_directories: true
   widgets:
     - command: napari-cellposesam.widget_wrapper
       display_name: cellpose
